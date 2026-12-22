@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ cfg.title }}{% endblock %}
+{% block crumbs %}
+<p class="crumbs"><a href="{{ url_for('dashboard') }}">Home</a> / {{ cfg.title }}</p>
+{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>{{ cfg.title }}</h1>
+    <p class="lede">{{ cfg.intro }}</p>
+  </div>
+  <a class="btn" href="{{ url_for('create', section=section, member=member) if member else url_for('create', section=section) }}">{{ icon('plus') }}Add {{ cfg.singular }}</a>
+</div>
+
+{% if section == 'finance' %}
+<div class="sums">
+  <div class="card sum"><span>Income</span><b class="pos">Rs. {{ income|money }}</b></div>
+  <div class="card sum"><span>Expense</span><b class="neg">Rs. {{ expense|money }}</b></div>
+  <div class="card sum"><span>Balance</span><b>Rs. {{ balance|money }}</b></div>
+</div>
+{% if chart %}
+<figure class="card chart">
+  <figcaption>Income and expense by month</figcaption>
+  <img alt="Bar chart of income and expense for each month" src="data:image/png;base64,{{ chart }}">
+</figure>
+{% endif %}
+{% endif %}
+
+<div class="toolbar">
+  {% if section == 'duties' %}
+  <div class="tabs" role="tablist">
+    {% for key, label in [('upcoming','Upcoming'),('past','Past'),('all','All')] %}
+    <a href="{{ url_for('listing', section='duties', show=key, member=member) }}" {% if show == key %}aria-current="true"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if rows %}
+  <label class="search">{{ icon('search') }}<span class="sr">Search this list</span>
+    <input id="q" type="search" placeholder="Search {{ cfg.plural }}" autocomplete="off"></label>
+  {% endif %}
+  <a class="dl" href="{{ url_for('export', section=section) }}">{{ icon('download') }}Download CSV</a>
+</div>
+{% if member_name %}
+<p class="filtering">Showing duties for <b>{{ member_name }}</b>.
+  <a href="{{ url_for('listing', section='duties', show=show) }}">Show everyone</a></p>
+{% endif %}
+
+{% if rows %}
+<div class="card tablecard">
+<div class="tablewrap">
+<table id="data">
+  <thead><tr>
+    {% for key, label in cfg.columns %}<th class="{{ 'num' if key in ('amount','qty','duties') }}">{{ label }}</th>{% endfor %}
+    <th><span class="sr">Actions</span></th>
+  </tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      {% for key, label in cfg.columns %}
+      {% set v = r[key] %}
+      <td class="{{ 'num' if key in ('amount','qty','duties') }}">
+        {% if key in ('duty_date','entry_date') %}
+          {{ v|nicedate }}{% if key == 'duty_date' and v < today %} <span class="pill mute">past</span>{% elif key == 'duty_date' and v == today %} <span class="pill warn">today</span>{% endif %}
+        {% elif key == 'amount' %}{{ v|money }}
+        {% elif key in ('kind','status') %}<span class="pill {{ 'ok' if v in ('income','available') else 'warn' }}">{{ v }}</span>
+        {% elif key == 'duties' %}
+          {% if v %}<a href="{{ url_for('listing', section='duties', member=r['id'], show='all') }}">{{ v }}</a>{% else %}0{% endif %}
+        {% elif key in ('name','member') and section in ('members','duties') %}
+          <span class="person"><span class="av av{{ v|tint }}">{{ v|initials }}</span>{{ v }}</span>
+        {% else %}{{ v if v else '' }}{% endif %}
+      </td>
+      {% endfor %}
+      <td class="rowact">
+        <a href="{{ url_for('edit', section=section, row_id=r['id']) }}">Edit</a>
+        <form method="post" action="{{ url_for('delete', section=section, row_id=r['id']) }}"
+              onsubmit="return confirm('Delete this {{ cfg.singular }}?{% if section == 'members' %} Their duties will be deleted too.{% endif %} This cannot be undone.')">
+          <button class="linkbtn">Delete</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+</div>
+<p class="count-line"><span id="shown">{{ rows|length }}</span> {{ cfg.singular if rows|length == 1 else cfg.plural }} shown</p>
+{% else %}
+<p class="card empty-in">{{ cfg.empty }}</p>
+{% endif %}
+
+<script>
+  const q = document.getElementById('q');
+  if (q) q.addEventListener('input', () => {
+    const t = q.value.toLowerCase();
+    let n = 0;
+    document.querySelectorAll('#data tbody tr').forEach(tr => {
+      tr.hidden = !tr.textContent.toLowerCase().includes(t);
+      if (!tr.hidden) n++;
+    });
+    document.getElementById('shown').textContent = n;
+  });
+</script>
+{% endblock %}

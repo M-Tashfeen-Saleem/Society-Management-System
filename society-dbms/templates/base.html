@@ -1,0 +1,33 @@
+{% from "_icons.html" import icon %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Home{% endblock %} · Society Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<aside class="side">
+  <a class="brand" href="{{ url_for('dashboard') }}"><span class="mark">SD</span> Society Desk</a>
+  <nav aria-label="Main">
+    <a href="{{ url_for('dashboard') }}" {% if section is not defined %}aria-current="page"{% endif %}>
+      {{ icon('home') }}<span><b>Home</b><small>Overview and what is coming up</small></span></a>
+    {% for key, s in sections.items() %}
+    <a href="{{ url_for('listing', section=key) }}" {% if section == key %}aria-current="page"{% endif %}>
+      {{ icon(key) }}<span><b>{{ s.title }}</b><small>{{ s.blurb }}</small></span></a>
+    {% endfor %}
+  </nav>
+</aside>
+<main>
+  {% block crumbs %}{% endblock %}
+  {% with msgs = get_flashed_messages() %}
+  {% if msgs %}<p class="flash" role="status">{{ msgs[0] }}</p>{% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

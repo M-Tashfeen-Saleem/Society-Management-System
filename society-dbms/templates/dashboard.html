@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">{{ today.strftime('%A, %d %B %Y') }}</p>
+  <h1>Society Desk</h1>
+  <p class="lede">Members, duties, money and equipment in one place. Start with one of these, or use the menu.</p>
+  <div class="tiles">
+    <a href="{{ url_for('create', section='members') }}">{{ icon('members') }}Add a member</a>
+    <a href="{{ url_for('create', section='duties') }}">{{ icon('duties') }}Assign a duty</a>
+    <a href="{{ url_for('create', section='finance') }}">{{ icon('finance') }}Record a transaction</a>
+    <a href="{{ url_for('create', section='equipment') }}">{{ icon('equipment') }}Add equipment</a>
+  </div>
+</section>
+
+<div class="cols">
+  <section class="card">
+    <div class="cardhead">
+      <h2>Duties in the next {{ days }} days</h2>
+      <a href="{{ url_for('listing', section='duties') }}">All duties</a>
+    </div>
+    {% if upcoming %}
+    <ol class="callsheet">
+      {% for u in upcoming %}
+      <li>
+        <div class="datechip {{ 'soon' if u.soon }}"><b>{{ u.day.strftime('%d') }}</b><span>{{ u.day.strftime('%b') }}</span></div>
+        <div class="what">
+          <h3>{{ u.title }}</h3>
+          <p><span class="av av{{ u.name|tint }}">{{ u.name|initials }}</span><span>{{ u.name }}, {{ u.post }}</span></p>
+        </div>
+        <div class="where">
+          <span class="pill {{ 'warn' if u.soon else 'ok' }}">{{ u.when }}</span>
+          <span>{{ u.venue }}</span>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="empty-in">No one has a duty in the next {{ days }} days.
+      <a href="{{ url_for('create', section='duties') }}">Assign a duty</a></p>
+    {% endif %}
+  </section>
+
+  <div class="stack">
+    <section class="card">
+      <div class="cardhead"><h2>Needs attention</h2></div>
+      <ul class="attn">
+        {% if needed %}<li><b>{{ needed }}</b><span>equipment item{{ '' if needed == 1 else 's' }} still required<a href="{{ url_for('listing', section='equipment') }}">View list</a></span></li>{% endif %}
+        {% if idle %}<li><b>{{ idle }}</b><span>member{{ '' if idle == 1 else 's' }} with no duty<a href="{{ url_for('listing', section='members') }}">View members</a></span></li>{% endif %}
+        {% if not needed and not idle %}<li><span>Nothing needs attention.</span></li>{% endif %}
+      </ul>
+    </section>
+    <section class="card balance">
+      <span>Balance</span>
+      <b class="{{ 'neg' if balance < 0 else 'pos' }}">Rs. {{ balance|money }}</b>
+      <a href="{{ url_for('listing', section='finance') }}">Open finance</a>
+    </section>
+  </div>
+</div>
+
+<h2 class="h2">Everything in the system</h2>
+<div class="browse">
+  {% for key, s in sections.items() %}
+  <a class="card browsecard" href="{{ url_for('listing', section=key) }}">
+    <span class="bico">{{ icon(key) }}</span>
+    <h3>{{ s.title }}</h3>
+    <p>{{ s.blurb }}</p>
+    <span class="count">{{ counts[key] }} on record</span>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

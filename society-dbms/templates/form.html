@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if row_id else 'Add' }} {{ cfg.singular }}{% endblock %}
+{% block crumbs %}
+<p class="crumbs"><a href="{{ url_for('dashboard') }}">Home</a> /
+  <a href="{{ url_for('listing', section=section) }}">{{ cfg.title }}</a> / {{ 'Edit' if row_id else 'Add' }} {{ cfg.singular }}</p>
+{% endblock %}
+{% block content %}
+<h1>{{ 'Edit' if row_id else 'Add' }} {{ cfg.singular }}</h1>
+<p class="lede">{% if errors %}Fix the highlighted fields and save again.{% else %}Fields marked optional can be left empty.{% endif %}</p>
+<form method="post" class="entry card" novalidate>
+  {% for col, label, kind, opts in cfg.fields %}
+  <div class="field {{ 'bad' if errors.get(col) }}">
+    <label for="{{ col }}">{{ label }}{% if col in ('phone','note') %} <i>optional</i>{% endif %}</label>
+    {% if kind == 'select' %}
+      <select id="{{ col }}" name="{{ col }}">
+        <option value="">Choose…</option>
+        {% for val, text in options[col] %}
+        <option value="{{ val }}" {{ 'selected' if values.get(col) == val }}>{{ text }}</option>
+        {% endfor %}
+      </select>
+    {% else %}
+      <input id="{{ col }}" name="{{ col }}" value="{{ values.get(col, '') }}"
+        type="{{ 'date' if kind == 'date' else 'text' }}"
+        {% if kind in ('number','int') %}inputmode="decimal"{% endif %}>
+    {% endif %}
+    {% if errors.get(col) %}<p class="err">{{ errors[col] }}</p>
+    {% elif cfg.hints.get(col) %}<p class="hint">{{ cfg.hints[col] }}</p>{% endif %}
+  </div>
+  {% endfor %}
+  {% if section == 'duties' and not options['member_id'] %}
+  <p class="note">There are no members yet. <a href="{{ url_for('create', section='members') }}">Add a member</a> first.</p>
+  {% endif %}
+  <div class="formact">
+    <button class="btn" type="submit">Save {{ cfg.singular }}</button>
+    <a class="link" href="{{ url_for('listing', section=section) }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
